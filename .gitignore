@@ -1,5 +1,35 @@
+# Node
 node_modules/
-.env
-.vscode/
 npm-debug.log
+
+# Environment / secrets
+.env
+*.env
+
+# VS Code
+.vscode/
+
+# OS files
 .DS_Store
+Thumbs.db
+
+# Terraform local files
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Terraform variable files may contain secrets
+*.tfvars
+*.tfvars.json
+
+# Terraform override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Keys
+*.pem
+*.ppk

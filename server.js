@@ -1,9 +1,24 @@
 const express = require("express");
+const { Pool } = require("pg");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const appVersion = "1.0.0";
+const appVersion = "1.1.0";
+
+const dbConfig = {
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT || 5432),
+  database: process.env.DB_NAME,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  connectionTimeoutMillis: 5000,
+  ssl: {
+    rejectUnauthorized: false
+  }
+};
+
+const pool = new Pool(dbConfig);
 
 app.get("/", (req, res) => {
   res.send(`
@@ -113,7 +128,7 @@ app.get("/", (req, res) => {
           <span class="badge">Status: Healthy</span>
           <h1>AWS Three-Tier Architecture Demo</h1>
           <p class="subtitle">
-            A polished containerized dashboard designed to demonstrate a production-style AWS architecture using an Application Load Balancer, ECS Fargate, RDS, Secrets Manager, and CloudWatch.
+            A polished containerized dashboard demonstrating a production-style AWS architecture using an Application Load Balancer, ECS Fargate, private RDS PostgreSQL, Secrets Manager, CloudWatch, and VPC endpoints.
           </p>
 
           <div class="grid">
@@ -130,8 +145,8 @@ app.get("/", (req, res) => {
               <p>RDS PostgreSQL</p>
             </div>
             <div class="card">
-              <h2>Operations</h2>
-              <p>CloudWatch Logs</p>
+              <h2>Private Access</h2>
+              <p>VPC Endpoints</p>
             </div>
           </div>
 
@@ -158,12 +173,28 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.get("/db", (req, res) => {
-  res.status(200).json({
-    database: "placeholder",
-    status: "not_connected_yet",
-    message: "RDS connectivity will be added in a later step."
-  });
+app.get("/db", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT NOW() AS current_time");
+
+    res.status(200).json({
+      database: "postgresql",
+      status: "connected",
+      message: "Successfully connected to RDS PostgreSQL.",
+      db_host: process.env.DB_HOST,
+      db_name: process.env.DB_NAME,
+      current_time: result.rows[0].current_time
+    });
+  } catch (error) {
+    console.error("Database connection failed:", error.message);
+
+    res.status(500).json({
+      database: "postgresql",
+      status: "connection_failed",
+      message: "The app could not connect to RDS PostgreSQL.",
+      error: error.message
+    });
+  }
 });
 
 app.get("/version", (req, res) => {
